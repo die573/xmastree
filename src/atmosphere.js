@@ -12,6 +12,10 @@ function backdrop(aspect,span){
     radial(c,0,.4,4.9,[[0,'#36618a'],[.47,'#193550'],[1,'#040b1600']])
     radial(c,-1.7,-1.6,3.2,[[0,'#193850a8'],[1,'#07101f00']])
     c.globalCompositeOperation='lighter'
+    // Soft pools behind the defocused lights give the two sides slightly
+    // different color temperatures without lifting the black level globally.
+    radial(c,-3.04,.64,1.95,[[0,'#bc57193d'],[1,'#8a350000']])
+    radial(c,2.4,-.78,2.48,[[0,'#356dab57'],[1,'#12447c00']])
     // Out-of-focus strings of amber lights with a soft aperture edge.
     for(let i=0;i<128;i++){
       const side=rng()<.5?1:-1
@@ -30,6 +34,7 @@ function backdrop(aspect,span){
     c.translate(0,1.88)
     c.scale(1,.208)
     radial(c,0,0,3.8,[[0,'#507aa7aa'],[1,'#366ba000']])
+    for(const x of [-1.6,1.6])radial(c,x,.02,.94,[[0,'#eb963a55'],[1,'#e7953500']])
     radial(c,0,0,2.29,[[0,'#010308'],[.61,'#010308'],[.76,'#02040bbe'],[1,'#02040b00']])
   })
 }
@@ -53,13 +58,19 @@ export function atmosphere(scene){
   })
   const dust=new T.Points(geometry(p),material)
   scene.add(dust)
-  let last
+  let last,timer
+  function paint({aspect,span}){
+    scene.background?.dispose()
+    scene.background=backdrop(aspect,span)
+  }
   return {
-    resize({aspect,span},ratio){
-      if(aspect!==last){
-        scene.background?.dispose()
-        scene.background=backdrop(aspect,span)
-        last=aspect
+    resize(frame,ratio){
+      if(frame.aspect!==last){
+        last=frame.aspect
+        // Painting is slow. Stretch the old backdrop until the size settles.
+        clearTimeout(timer)
+        if(scene.background)timer=setTimeout(paint,140,frame)
+        else paint(frame)
       }
       material.uniforms.pixel.value=ratio
     },

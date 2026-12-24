@@ -1,7 +1,7 @@
 import { clamp } from './animation.js'
 
 export function controls(canvas,spring,shake,hit){
-  const button=document.querySelector('button')
+  const button=document.querySelector('#shake')
   const motion=window.DeviceMotionEvent
   let waiting=!!motion?.requestPermission, drag, last=-Infinity, previous, peak
   function fire(strength=1,dir=1){
@@ -9,6 +9,7 @@ export function controls(canvas,spring,shake,hit){
     if(now-last<260)return
     last=now
     if(!waiting)button.hidden=true
+    else button.classList?.add('used')
     shake(strength,dir)
   }
 
@@ -46,7 +47,7 @@ export function controls(canvas,spring,shake,hit){
     fire()
   }
   window.addEventListener('keydown',e=>{
-    if(e.code==='Space'&&e.target!==button){
+    if(e.code==='Space'&&e.target!==button&&e.target?.tagName!=='BUTTON'){
       e.preventDefault()
       if(!e.repeat)fire()
     }

@@ -1,10 +1,10 @@
 import * as T from 'three'
 import {smooth} from './animation.js'
-import {layout} from './shaping.js'
+import {layout,inkWidth,inkHeight} from './shaping.js'
 import {mesh,texture,radial} from './util.js'
 
 export function letters(parent){
-  const max=704*82*3
+  const max=inkWidth*inkHeight*3
   const target=new Float32Array(max*3)
   const seeds=new Float32Array(max)
   for(let i=0;i<max;i++)seeds[i]=Math.random()
@@ -28,9 +28,9 @@ export function letters(parent){
       vec3 p=mix(freePoint,goal,mix(1.,k,motion));
       vec4 mv=modelViewMatrix*vec4(p,1.);
       gl_Position=projectionMatrix*mv;
-      gl_PointSize=clamp(unit*(.0075+.0045*seed+.007*(1.-k))*9./(-mv.z),1.25,9.);
+      gl_PointSize=clamp(unit*(.0054+.0034*seed+.007*(1.-k))*9./(-mv.z),1.25,9.);
       light=.53+.42*seed+.19*sin(time*3.+seed*835.);
-      alpha=opacity*mix(.048,.93,k);
+      alpha=opacity*mix(.024,.93,k);
     }`,
     fragmentShader:`varying float alpha,light;
     void main(){
@@ -62,7 +62,11 @@ export function letters(parent){
       }
     }
     geo.setDrawRange(0,n)
-    geo.attributes.position.needsUpdate=true
+    // Upload only the points in use, not the worst-case buffer.
+    const {position}=geo.attributes
+    position.clearUpdateRanges()
+    position.addUpdateRange(0,n*3)
+    position.needsUpdate=true
   }
   return {
     prepare(images){pending=images},

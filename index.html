@@ -9,13 +9,27 @@
 </head>
 <body>
   <canvas aria-label="Christmas snow globe. Tap, drag or press space to shake." tabindex="0"></canvas>
-  <button aria-label="Shake globe" hidden>
+  <button id="shake" aria-label="Shake globe" hidden>
     <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <g class="hand"><path d="M16 21V10a2.1 2.1 0 0 1 4.2 0v8-3a2 2 0 0 1 4 0v4-2a2 2 0 0 1 4 0v3a2 2 0 0 1 4 0v4q0 5-4 9H18q-3-3-5-7l-3-5q0-4 4-2l2 2Z"/></g>
       <g class="phone"><rect x="13" y="7" width="14" height="26" rx="3"/><path d="M18 30h4"/></g>
       <path d="M10 7q-4 4-3 9M6 5q-5 5-4 11M29 6q4 3 4 8M33 4q5 4 5 10"/>
     </svg>
+    <span class="instructions">
+      <span class="touch" lang="en">Shake your phone or tap the globe</span>
+      <span class="touch" lang="es">Agita el teléfono o toca la esfera</span>
+      <span class="desktop" lang="en">Click the globe or press Space</span>
+      <span class="desktop" lang="es">Haz clic en la esfera o pulsa Espacio</span>
+    </span>
   </button>
+  <button id="music" type="button" aria-label="Music · Música" aria-pressed="false" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 9h4l5-4v14l-5-4H3Z"/>
+      <path class="off" d="m16 10 5 5m0-5-5 5"/>
+      <path class="on" d="M16 8.5a5 5 0 0 1 0 7M19 5a9.5 9.5 0 0 1 0 14"/>
+    </svg>
+  </button>
+  <audio preload="none" loop src="./src/silent-night.mp3"></audio>
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>

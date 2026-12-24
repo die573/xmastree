@@ -1,11 +1,47 @@
-html,body{margin:0;background:#02050c;overflow:hidden}
-body{opacity:0;transition:opacity 1.6s ease}
-body.ready{opacity:1}
-canvas{display:block;width:100vw;height:100dvh;touch-action:none;outline:none}
-button{position:fixed;bottom:max(1.7vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:46px;height:46px;padding:8px;color:#ffe1a3;background:none;border:0;cursor:pointer;opacity:.8;filter:drop-shadow(0 0 6px #ffb13a85)}
-svg{animation:hint 3.4s infinite}
+html,body{margin:0;overflow:hidden}
+html{background:#040b16}
+body{background:radial-gradient(ellipse at center,#1b3c58 0%,#0b1d32 45%,#040b16 82%)}
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(circle at center,#fff4dc 1px,#ffd98a88 3px,#ffc57622 14px,transparent 55px);pointer-events:none}
+body.ready::before{display:none}
+canvas{position:relative;opacity:0;display:block;width:100vw;height:100dvh;touch-action:none;outline:none}
+.ready canvas{opacity:1}
+.ready canvas:not(.standby){animation:reveal .65s ease}
+@keyframes reveal{from{opacity:0}}
+canvas.standby{position:fixed;inset:0;pointer-events:none}
+button{position:fixed;color:#ffe1a3;background:none;border:0;cursor:pointer;font:inherit}
+button:focus-visible{outline:1px solid currentColor;outline-offset:2px;border-radius:10px}
+button[hidden]{display:none}
+#shake{bottom:max(1.2vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:3px 7px;min-height:44px;min-width:44px;display:flex;align-items:center;justify-content:center;gap:12px}
+#shake[hidden]{display:none}
+#shake svg{width:30px;flex:none}
+.instructions{font:clamp(12px,1.52vh,15px)/1.4 system-ui,sans-serif;color:#fff4dc;letter-spacing:.015em;text-shadow:0 1px 5px #020611;white-space:nowrap}
+.instructions span{display:block}
+.instructions [lang=es]{color:#ffdc9c}
+.instructions .touch,.motion .instructions .desktop,.used .instructions{display:none}
+.motion .instructions .touch{display:block}
+#music{right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));padding:12px;width:46px;height:46px;opacity:.78}
+#music:hover,#music:focus-visible,#music[aria-pressed=true]{opacity:1}
+#music svg{width:100%;height:100%;filter:drop-shadow(0 1px 5px #030816)}
+#music[aria-pressed=false] .on,#music[aria-pressed=true] .off{display:none}
+@media(any-pointer:coarse){
+  .instructions .desktop{display:none}
+  .instructions .touch{display:block}
+}
+@media(max-aspect-ratio:3/4){
+  #shake{bottom:max(5vh,env(safe-area-inset-bottom));flex-direction:column;gap:5px}
+}
+/* The filter sits on the animated element so its layer is rasterized once. */
+#shake svg{animation:hint 3.4s infinite;filter:drop-shadow(0 0 6px #ffb13a85);will-change:transform}
 .phone,.motion .hand{display:none}
 .motion .phone{display:block}
 @keyframes hint{0%,32%,100%{transform:none}8%,24%{transform:translateX(-3px) rotate(-13deg)}16%{transform:translateX(3px) rotate(13deg)}}
-@media(max-height:520px){button{left:92%;bottom:3%}}
-@media(prefers-reduced-motion:reduce){svg{animation:none}body{transition-duration:.3s}}
+@media(max-height:620px){
+  #shake{bottom:0;min-height:36px;padding:1px 5px}
+  .instructions{font-size:11px;line-height:1.28}
+}
+@media(max-height:520px) and (min-aspect-ratio:3/2){
+  #shake{left:auto;right:max(5px,env(safe-area-inset-right));bottom:7%;width:23vw;transform:none;flex-direction:column;gap:5px}
+  .instructions{white-space:normal}
+  .instructions [lang=es]{margin-top:4px}
+}
+@media(prefers-reduced-motion:reduce){#shake svg{animation:none}.ready canvas:not(.standby){animation:none}}

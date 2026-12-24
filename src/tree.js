@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {mergeVertices,mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {mesh,random,tau,geometry} from './util.js'
 import {presents,topper} from './decorations.js'
 
@@ -30,7 +31,7 @@ function fir(parent,mobile,bulbs){
       bins.get(i).push(light)
     }
   }
-  const rng=random(9145),points=[],colors=[],frost=[],ornaments=[],caps=[],stems=[]
+  const rng=random(9145),points=[],colors=[],frost=[],ornaments=[],caps=[],bands=[],stems=[]
   mesh(parent,new T.CylinderGeometry(.015,.095,2.65,14),new T.MeshStandardMaterial({color:0x492c21}),0,.01)
   function stem(a,b,r){
     const dir=b.clone().sub(a)
@@ -71,27 +72,31 @@ function fir(parent,mobile,bulbs){
         for(let k=0;k<needles;k++){
           const u=k/needles
           const a=k*2.4+rng()*.33
-          const start=base.clone().lerp(tip,u)
-          const axis=normal.clone().multiplyScalar(Math.sin(a)).addScaledVector(ortho,Math.cos(a))
-          const end=start.clone().addScaledVector(axis,(.026+rng()*.05)*(1-.55*u))
-            .addScaledVector(dir,.04+rng()*.048)
-          end.y+=.014
-          const w=new V().crossVectors(axis,dir).multiplyScalar((mobile?.009:.0055)*(1-.34*u))
-          const brightness=light*(.54+.7*rng())*(.85+.27*axis.y)
-          const tint=iced&&axis.y>.43?[.51,.7,.81]:[.012+.022*rng(),.115+.09*rng(),.064+.073*rng()]
-          points.push(start.x-w.x,start.y-w.y,start.z-w.z,start.x+w.x,start.y+w.y,start.z+w.z,end.x,end.y,end.z)
+          // Plain numbers here: this body runs tens of thousands of times.
+          const sin=Math.sin(a),cos=Math.cos(a)
+          const ax=normal.x*sin+ortho.x*cos,ay=normal.y*sin+ortho.y*cos,az=normal.z*sin+ortho.z*cos
+          const sx=base.x+(tip.x-base.x)*u,sy=base.y+(tip.y-base.y)*u,sz=base.z+(tip.z-base.z)*u
+          const out=(.026+rng()*.05)*(1-.55*u),along=.04+rng()*.048
+          const ex=sx+ax*out+dir.x*along,ey=sy+ay*out+dir.y*along+.014,ez=sz+az*out+dir.z*along
+          const width=(mobile?.009:.0055)*(1-.34*u)
+          const wx=(ay*dir.z-az*dir.y)*width,wy=(az*dir.x-ax*dir.z)*width,wz=(ax*dir.y-ay*dir.x)*width
+          const brightness=light*(.54+.7*rng())*(.85+.27*ay)
+          const sky=light*Math.max(0,ay)*Math.max(0,ax*.65-az*.5)
+          const rim=iced?.08*sky:.049*sky
+          const tint=iced&&ay>.43?[.51,.7,.81]:[.012+.022*rng(),.115+.09*rng(),.064+.073*rng()]
+          points.push(sx-wx,sy-wy,sz-wz,sx+wx,sy+wy,sz+wz,ex,ey,ez)
           let glow=0
           if(t>.46){
-            const nearby=bins.get(Math.floor(end.y*6))
+            const nearby=bins.get(Math.floor(ey*6))
             if(nearby)for(const bulb of nearby){
-              const d=end.distanceToSquared(bulb)
+              const d=(ex-bulb.x)**2+(ey-bulb.y)**2+(ez-bulb.z)**2
               if(d<.024)glow+=.14*(1-d/.024)**3
             }
           }
           for(const k of [.45,.65,1.35])colors.push(
             (tint[0]*brightness+glow)*k,
-            (tint[1]*brightness+.49*glow)*k,
-            (tint[2]*brightness+.085*glow)*k
+            (tint[1]*brightness+.49*glow+rim*.78)*k,
+            (tint[2]*brightness+.085*glow+rim)*k
           )
         }
         if(iced){
@@ -110,17 +115,32 @@ function fir(parent,mobile,bulbs){
         p.y-=r*.82
         const color=[0xbe0922,0xecac36,0xb2192c,0xe3e9f1,0xffcb60][Math.floor(rng()*5)]
         ornaments.push({p,s:new V(r,r,r),c:new T.Color(color)})
-        caps.push({p:p.clone().addScaledVector(up,r),s:new V(r*.34,r*.34,r*.34)})
+        const scale=new V(r,r,r)
+        caps.push({p,s:scale})
+        if((b+layer)%3===0)bands.push({p,s:scale})
       }
     }
   }
   batch(parent,new T.CylinderGeometry(.35,1,1,5),new T.MeshStandardMaterial({color:0x193529}),stems)
   mesh(parent,geometry(points,colors),new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}))
-  batch(parent,new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({roughness:.95}),frost)
+  // Thousands of clumps share this shape. Indexing it cuts 240 vertices to 42.
+  const clump=new T.IcosahedronGeometry(1,1)
+  clump.deleteAttribute('uv')
+  batch(parent,mergeVertices(clump),new T.MeshStandardMaterial({roughness:.95}),frost)
   batch(parent,new T.SphereGeometry(1,22,14),new T.MeshPhysicalMaterial({
     metalness:.7,roughness:.155,clearcoat:1,clearcoatRoughness:.085,envMapIntensity:1.55
   }),ornaments)
-  batch(parent,new T.CylinderGeometry(.75,1,1,10),new T.MeshStandardMaterial({color:0xf9bd57,metalness:.8,roughness:.24}),caps)
+  // Rolled metal caps, wire hangers and fine double gilding share the
+  // ornaments' transforms. Two draws cover the entire tree.
+  const metal=new T.MeshStandardMaterial({color:0xffce73,metalness:.86,roughness:.22})
+  const cap=mergeGeometries([
+    new T.CylinderGeometry(.24,.325,.25,12).translate(0,1.045,0),
+    new T.TorusGeometry(.164,.032,5,14).translate(0,1.31,0)
+  ])
+  batch(parent,cap,metal,caps)
+  const trim=mergeGeometries([-.075,.075].map(y=>
+    new T.TorusGeometry(.998,.021,5,28).rotateX(Math.PI/2).translate(0,y,0)))
+  batch(parent,trim,metal,bands)
 }
 
 function garland(parent,wire){
@@ -141,17 +161,21 @@ function garland(parent,wire){
     transparent:true,blending:T.AdditiveBlending,depthWrite:false,
     uniforms:{time:{value:0},unit:{value:1},power:{value:1}},
     vertexShader:`attribute vec3 seed;
-      uniform float time,unit,power;varying float light;
+      uniform float time,unit,power;varying float light,hue;
       void main(){
         vec4 mv=modelViewMatrix*vec4(position,1.);
+        hue=.5+.5*sin(seed.x*13.);
         light=(.65+.35*sin(time*seed.y+seed.x))*power*seed.z;
         gl_Position=projectionMatrix*mv;
         gl_PointSize=max(8.,unit*1.84*seed.z/(-mv.z));
       }`,
-    fragmentShader:`varying float light;
+    fragmentShader:`varying float light,hue;
       void main(){
         float d=length(gl_PointCoord-.5)*2.;
-        vec3 halo=vec3(1.,.345,.045)*exp(-4.9*d)*1.62;
+        vec3 halo=mix(vec3(1.,.27,.032),vec3(1.,.51,.13),hue)*exp(-4.9*d)*1.62;
+        vec2 axis=abs(gl_PointCoord-.5);
+        float glint=exp(-92.*min(axis.x,axis.y))*max(0.,light-.85);
+        halo+=vec3(.95,.62,.23)*glint*(1.-d);
         vec3 core=vec3(6.,3.8,1.38)*(1.-smoothstep(.078,.202,d));
         gl_FragColor=vec4((halo+core)*light*(1.-smoothstep(.7,1.,d)),1.);
       }`

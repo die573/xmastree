@@ -6,15 +6,26 @@ export default defineConfig(({mode})=>{
   const cdn=mode==='cdn'
   const root='https://cdn.jsdelivr.net/npm/three@0.180.0/'
   const three=root+'build/three.module.js'
+  // The scene chunk is imported at runtime. Preloading it saves a round trip.
+  const preload={
+    name:'preload-scene',
+    transformIndexHtml:{
+      order:'post',
+      handler(html,{bundle}){
+        const scene=Object.values(bundle||{}).find(chunk=>chunk.type==='chunk'&&chunk.name==='scene')
+        return scene&&[{tag:'link',attrs:{rel:'modulepreload',crossorigin:true,href:'./'+scene.fileName},injectTo:'head'}]
+      }
+    }
+  }
   return {
     base:'./',
     optimizeDeps:cdn?{noDiscovery:true}:undefined,
-    plugins:cdn?[{
+    plugins:[preload,...cdn?[{
       name:'external-dependencies',
       enforce:'pre',
       transform(code,id){
         if(!id.replaceAll('\\','/').includes('/src/')||!id.endsWith('.js'))return
-        if(id.endsWith('/fonts.js'))return 'export {}'
+        if(id.endsWith('/fonts.js'))return 'export const loadFont=async()=>{}'
         return code.replaceAll("'three'", "'"+three+"'")
           .replaceAll("'three/addons/", "'"+root+"examples/jsm/")
       },
@@ -38,7 +49,11 @@ export default defineConfig(({mode})=>{
             source:readFileSync(folder+license,'utf8')})
         }
       }
-    }],
-    build:{chunkSizeWarningLimit:800}
+    }]],
+    build:{
+      // Inlined font subsets would be downloaded even when unused.
+      assetsInlineLimit:file=>/\.woff2?$/.test(file)?false:undefined,
+      chunkSizeWarningLimit:800
+    }
   }
 })

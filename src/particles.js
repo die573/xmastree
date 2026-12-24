@@ -43,7 +43,8 @@ export function particles(parent,count,gold){
       cloud.active=Math.round(count*quality)
       geo.setDrawRange(0,cloud.active)
       if(motion){
-        const steps=Math.ceil(dt*60)
+        // Tolerate timer jitter so a 60 Hz frame is one step, not two.
+        const steps=Math.max(1,Math.ceil(dt*60-.1))
         for(let i=0;i<steps;i++)cloud.step(dt/steps,t,seq.swirl,velocity)
         geo.attributes.position.needsUpdate=true
       }

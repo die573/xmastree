@@ -26,7 +26,8 @@ for(const file of readdirSync('src').filter(name=>name.endsWith('.js'))){
   for(const [,type,body] of source.matchAll(/(vertex|fragment)Shader:\s*`([^`]+)`/g)){
     const vertex=type==='vertex'
     for(const gold of file==='particles.js'?[0,1]:[0]){
-      const input=shared+(vertex?vert:frag)+'#define GOLD '+gold+'\n'+body
+      const input=shared+(vertex?vert:frag)+'#define GOLD '+gold+'\n'+
+        body.replace(/#include <\w+>/g,'') // Resolved by Three.js.
       const result=spawnSync('glslangValidator',['--stdin','-S',vertex?'vert':'frag'],{input,encoding:'utf8'})
       if(result.error)throw result.error
       assert.equal(result.status,0,file+' '+type+'\n'+result.stdout+result.stderr)

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {deck,greetings} from './src/languages.js'
 import {layout,shapeRows} from './src/shaping.js'
-import {framing} from './src/responsive.js'
+import {framing,quality} from './src/responsive.js'
 import {Sequence} from './src/animation.js'
 import {Spring} from './src/physics.js'
 import {Cloud} from './src/simulation.js'
@@ -109,6 +109,8 @@ test('tap, drag reversal, keyboard, motion filtering and permission denial',asyn
   events.keydown({code:'Space',preventDefault(){}})
   assert.equal(calls.length,3)
   t+=950
+  events.keydown({code:'Space',target:{tagName:'BUTTON'},preventDefault(){}})
+  assert.equal(calls.length,3)
   const sensor=x=>{t+=50;events.devicemotion({accelerationIncludingGravity:{x,y:9.8,z:0}})}
   sensor(0);sensor(.11);sensor(14)
   assert.equal(calls.length,3)
@@ -174,4 +176,25 @@ test('shaping waits for fonts, draws whole phrases and uses RTL for Arabic',asyn
     assert.equal(actual[2],code==='ar'?'rtl':'ltr')
     assert.ok(actual[3].includes('"'+font+'"'))
   }
+})
+
+test('adaptive quality recovers resolution under a frame rate cap and backs off',()=>{
+  globalThis.devicePixelRatio=1;globalThis.innerWidth=390;globalThis.innerHeight=844
+  const run=(level,fps,seconds)=>{for(let i=0;i<fps*seconds+2;i++)level.measure(1/fps)}
+  let resizes=0
+  // A 30 Hz cap cannot be fixed with fewer pixels, so sharpness returns.
+  const capped=quality(true,()=>resizes++)
+  run(capped,30,20)
+  assert.equal(capped.ratio(),1)
+  assert.equal(resizes,2)
+  // A GPU-bound phone speeds up, keeps the saving, and does not bounce back at once.
+  const bound=quality(true,()=>{})
+  run(bound,38,2.1);run(bound,58,4)
+  assert.ok(Math.abs(bound.ratio()-.86)<1e-9)
+  run(bound,60,30)
+  assert.equal(bound.ratio(),1)
+  // Severe slowdowns still reach the floor.
+  const slow=quality(true,()=>{})
+  for(const fps of [12,14,16,18,20])run(slow,fps,2.2)
+  assert.ok(Math.abs(slow.ratio()-.58)<1e-9)
 })

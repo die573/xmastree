@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {sizeCanvas,sceneRatio} from './responsive.js'
 import {atmosphere} from './atmosphere.js'
 import {illuminate} from './lighting.js'
 import {globe} from './globe.js'
@@ -8,6 +9,8 @@ import {letters} from './letters.js'
 
 export function createScene(canvas,context,mobile){
   const renderer=new T.WebGLRenderer({canvas,context,alpha:false,powerPreference:'high-performance'})
+  // Shader logs force a synchronous GPU round trip per program.
+  renderer.debug.checkShaderErrors=!import.meta.env?.PROD
   const scene=new T.Scene()
   const camera=new T.PerspectiveCamera(32,1,.1,32)
   const glass=new T.Group()
@@ -18,16 +21,23 @@ export function createScene(canvas,context,mobile){
   const evergreen=tree(glass,mobile)
   const clouds=[particles(glass,mobile?2300:4500,false),particles(glass,mobile?1050:2200,true)]
   const words=letters(glass)
+  const present=sizeCanvas(renderer)
   let pixels
   return {
+    compile:lighting.compile,
+    restore(){
+      renderer.resetState()
+      lighting.restore()
+    },
     prepare:words.prepare,
     kick(power,sign,motion){
       words.interrupt()
       if(motion)clouds.forEach(c=>c.lift(power,sign))
     },
-    resize(w,h,dpr,frame){
+    resize(w,h,dpr,frame,outputRatio){
+      dpr=sceneRatio(mobile,w,h,dpr,outputRatio)
       pixels=frame.unit*dpr
-      renderer.setPixelRatio(dpr);renderer.setSize(w,h,false)
+      present(w,h,outputRatio)
       camera.aspect=frame.aspect;camera.fov=frame.fov;camera.updateProjectionMatrix()
       lighting.resize(w,h,dpr)
       sky.resize(frame,dpr)
@@ -43,7 +53,7 @@ export function createScene(canvas,context,mobile){
       evergreen(t,seq,pixels)
       for(const cloud of clouds)cloud.update(dt,t,seq,spring.v,pixels,factor,motion)
       words.update(t,dt,seq,pixels,motion,camera)
-      lighting.render(seq)
+      lighting.render(seq,glass.position)
     }
   }
 }
