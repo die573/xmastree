@@ -1,0 +1,29 @@
+{
+  "name": "winter-glass",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test",
+    "dev:cdn": "node node_modules/vite/bin/vite.js --configLoader native --mode cdn",
+    "build:cdn": "node node_modules/vite/bin/vite.js build --configLoader native --mode cdn",
+    "test:shaders": "node check-shaders.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0",
+    "@fontsource/noto-serif": "^5.2.0",
+    "@fontsource/noto-serif-sc": "^5.2.0",
+    "@fontsource/noto-serif-jp": "^5.2.0",
+    "@fontsource/noto-serif-kr": "^5.2.0",
+    "@fontsource/noto-serif-devanagari": "^5.2.0",
+    "@fontsource/noto-serif-bengali": "^5.2.0",
+    "@fontsource/noto-serif-tamil": "^5.2.0",
+    "@fontsource/noto-serif-thai": "^5.2.0",
+    "@fontsource/noto-naskh-arabic": "^5.2.0"
+  },
+  "devDependencies": {
+    "vite": "^7.2.0"
+  }
+}
