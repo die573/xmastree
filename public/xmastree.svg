@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Christmas tree</title>
+  <defs>
+    <linearGradient id="pine" x2="0" y2="1">
+      <stop stop-color="#86ffcf"/>
+      <stop offset="1" stop-color="#04a776"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".35" y2="1">
+      <stop stop-color="#fff5bf"/>
+      <stop offset="1" stop-color="#ffb434"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#081b31"/>
+  <rect x="28" y="49" width="8" height="10" rx="2" fill="url(#gold)"/>
+  <path fill="url(#pine)" d="M32 10 47 29Q48 31 45 31H41L52 41Q54 43 51 43H46L56 52Q58 54 54 54H10Q6 54 8 52L18 43H13Q10 43 12 41L23 31H19Q16 31 17 29Z"/>
+  <path d="M23 31Q34 32 43 25M17 43Q34 45 47 36" stroke="#086445" stroke-width="3" fill="none"/>
+  <path d="M22 29Q34 30 42 24M16 41Q34 43 46 34" stroke="#ffe59a" stroke-linecap="round" stroke-width="3.3" fill="none"/>
+  <g fill="#fa3851">
+    <circle cx="29" cy="24" r="3.1"/>
+    <circle cx="35" cy="35" r="3.3"/>
+    <circle cx="23" cy="48" r="3.4"/>
+    <circle cx="44" cy="46" r="3.4"/>
+  </g>
+  <path fill="url(#gold)" stroke="#081b31" stroke-width="1.5" stroke-linejoin="round" d="m32 2 3.5 7 7.8 1.1-5.7 5.5 1.4 7.7-7-3.7-7 3.7 1.4-7.7-5.7-5.5L28.5 9Z"/>
+</svg>
